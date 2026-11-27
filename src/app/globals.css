@@ -1,0 +1,227 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/*
+ * Rentivo design tokens (frontend constitution IV). Components use these tokens, never ad-hoc
+ * hex values. Solid colors only — no gradients.
+ */
+@theme {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+
+  /* Brand */
+  --color-navy: #14213d;
+  --color-primary: #2563eb;
+  --color-primary-hover: #1d4ed8;
+  --color-primary-soft: #eff6ff;
+
+  /* Text and surfaces */
+  --color-ink: #172033;
+  --color-muted: #64748b;
+  --color-line: #e2e8f0;
+  --color-surface: #ffffff;
+  --color-canvas: #f8fafc;
+  --color-subtle: #f1f5f9;
+
+  /* States */
+  --color-success: #15803d;
+  --color-success-soft: #f0fdf4;
+  --color-warning: #b45309;
+  --color-warning-soft: #fffbeb;
+  --color-danger: #dc2626;
+  --color-danger-soft: #fef2f2;
+  --color-star: #f59e0b;
+
+  /* Logo mark green — used by the logo only (research R11; owner decision pending). */
+  --color-brand-mark: #65c298;
+
+  /*
+   * shadcn/ui semantic names mapped onto the Rentivo palette (research R1). The Rentivo tokens
+   * above stay the source of truth; these aliases only let copied shadcn components resolve.
+   */
+  --color-background: #ffffff;
+  --color-foreground: #172033;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #f1f5f9;
+  --color-secondary-foreground: #172033;
+  --color-accent: #eff6ff;
+  --color-accent-foreground: #14213d;
+  --color-muted-foreground: #64748b;
+  --color-destructive: #dc2626;
+  --color-border: #e2e8f0;
+  --color-input: #cbd5e1;
+  --color-ring: #2563eb;
+  --color-popover: #ffffff;
+  --color-popover-foreground: #172033;
+
+  --radius-card: 1.25rem;
+  --radius-hero: 2rem;
+  --shadow-card: 0 1px 2px rgb(23 32 51 / 0.04), 0 1px 1px rgb(23 32 51 / 0.03);
+  --shadow-pop: 0 12px 32px -8px rgb(23 32 51 / 0.18);
+  --shadow-float: 0 24px 60px -12px rgb(20 33 61 / 0.28);
+
+  /* Motion (research R14): subtle, transform/opacity only, off under reduced motion. */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-spin-slow: rotate-slow 18s linear infinite;
+
+  @keyframes rotate-slow {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-10px);
+    }
+  }
+}
+
+html {
+  color-scheme: light;
+  /* Anchors and keyboard focus land below the sticky header (US5 AS1). */
+  scroll-padding-top: 5rem;
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+*,
+::before,
+::after {
+  border-color: var(--color-line);
+}
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+/* Visible keyboard focus everywhere (WCAG 2.2 AA). */
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Headings: tight tracking for the display face. */
+h1,
+h2,
+h3 {
+  letter-spacing: -0.02em;
+}
+
+/*
+ * Reveal on scroll (research R14): each section fades/slides in once when it enters the viewport
+ * (RevealObserver adds `in-view`) and then stays fully visible. Content is hidden only after the
+ * observer is running (`html.reveal-on`), so it is always shown without JavaScript.
+ */
+html.reveal-on .reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.7s var(--ease-out-soft),
+    transform 0.7s var(--ease-out-soft);
+}
+html.reveal-on .reveal.in-view {
+  opacity: 1;
+  transform: none;
+}
+
+/*
+ * Site header colours, as variables so a page with a full-bleed hero photo can show the header
+ * transparent over it (design reference: sdd/design-references/landing-modern.md).
+ */
+@property --hdr-fg {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #172033;
+}
+@property --hdr-hover {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f1f5f9;
+}
+@property --hdr-cta-bg {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #14213d;
+}
+@property --hdr-cta-fg {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ffffff;
+}
+
+/*
+ * Home page (has a [data-hero-photo] hero): the header floats over the photo, transparent with
+ * white text, and turns solid white within the first 160 px of scrolling (CSS scroll-driven
+ * animation). Browsers without scroll timelines, and visitors who prefer reduced motion, keep the
+ * normal solid header — it is never unreadable.
+ */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    body:has([data-hero-photo]) .site-header {
+      position: fixed;
+      inset-inline: 0;
+      animation: header-solid linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 160px;
+    }
+  }
+}
+@keyframes header-solid {
+  from {
+    background-color: transparent;
+    border-color: transparent;
+    backdrop-filter: none;
+    --hdr-fg: #ffffff;
+    --hdr-hover: rgb(255 255 255 / 0.14);
+    --hdr-cta-bg: #ffffff;
+    --hdr-cta-fg: #14213d;
+  }
+  to {
+    background-color: rgb(255 255 255 / 0.92);
+    border-color: var(--color-line);
+    backdrop-filter: blur(12px);
+    --hdr-fg: #172033;
+    --hdr-hover: #f1f5f9;
+    --hdr-cta-bg: #14213d;
+    --hdr-cta-fg: #ffffff;
+  }
+}
+
+/* Hero photo: a slow settle-in zoom (transform only; off under reduced motion). */
+@keyframes hero-zoom {
+  from {
+    transform: scale(1.08);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+/* Horizontal chip rows scroll without a visible scrollbar. */
+.scrollbar-none {
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
