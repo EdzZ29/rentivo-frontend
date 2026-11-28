@@ -4,7 +4,7 @@ import { waitForSections } from "./support";
 /** US5 — header, mobile menu, footer (quickstart 9; URL contract in contracts/ui-contract.md). */
 
 const HEADER_LINKS = [
-  ["Browse rentals", "/rentals"],
+  ["Rent now", "/rentals"],
   ["How it works", "/#how-it-works"],
   ["Become a provider", "/become-a-provider"],
   ["Affiliate program", "/affiliates"],
@@ -24,9 +24,22 @@ test("desktop header links match the URL contract", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   const header = page.getByRole("banner");
-  for (const [name, href] of HEADER_LINKS) {
+  for (const [name, href] of HEADER_LINKS.filter(([name]) => name !== "Rent now")) {
     await expect(header.getByRole("link", { name, exact: true })).toHaveAttribute("href", href);
   }
+});
+
+test("desktop Rent now opens the category menu", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const trigger = page.getByRole("banner").getByRole("button", { name: "Rent now" });
+  await trigger.click();
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByRole("link", { name: "Browse all rentals" })).toHaveAttribute("href", "/rentals");
+  await expect(page.getByRole("link", { name: "Cars and Vehicles" }).first()).toHaveAttribute("href", "/rentals?category=cars-and-vehicles");
+  await page.keyboard.press("Escape");
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await expect(trigger).toBeFocused();
 });
 
 test("mobile menu: focus moves in, is trapped, Escape closes and focus returns", async ({ page }) => {

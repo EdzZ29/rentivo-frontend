@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { isApiError } from "@/lib/api/errors";
 import { cn } from "@/lib/utils";
+import { Reveal } from "@/components/shared/reveal";
 
 /** Page width container shared by landing sections. */
 export const CONTAINER = "mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8";
@@ -21,7 +22,7 @@ export function LandingSection({ id, children, className, tone = "canvas" }: Lan
       aria-labelledby={`${id}-title`}
       className={cn("scroll-mt-20 py-12 sm:py-20", tone === "surface" && "bg-surface", className)}
     >
-      <div className={cn(CONTAINER, "reveal")}>{children}</div>
+      <Reveal className={CONTAINER}>{children}</Reveal>
     </section>
   );
 }

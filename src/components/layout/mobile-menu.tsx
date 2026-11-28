@@ -7,11 +7,14 @@ import { MorphIcon, type MorphHandle } from "morphicons/react";
 import { Logo } from "@/components/brand/logo";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import type { NavLink } from "@/config/site";
+import { logoutAction } from "@/features/auth/actions";
 
 interface MobileMenuProps {
   links: NavLink[];
   login: NavLink;
   signup: NavLink;
+  /** Signed-in user's name; replaces Log in / Sign up with a Log out button. */
+  userName?: string;
 }
 
 const iconButton =
@@ -36,7 +39,7 @@ function MorphingClose() {
  * Escape or the close button closes it and focus returns to the menu button; choosing any link
  * closes it.
  */
-export function MobileMenu({ links, login, signup }: MobileMenuProps) {
+export function MobileMenu({ links, login, signup, userName }: MobileMenuProps) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -72,20 +75,36 @@ export function MobileMenu({ links, login, signup }: MobileMenuProps) {
               </li>
             ))}
           </ul>
-          <div className="mt-6 grid grid-cols-2 gap-3 border-t border-line pt-6">
-            <Link
-              href={login.href}
-              className="inline-flex h-11 items-center justify-center rounded-lg border border-line text-sm font-medium text-ink hover:bg-subtle"
-            >
-              {login.label}
-            </Link>
-            <Link
-              href={signup.href}
-              className="inline-flex h-11 items-center justify-center rounded-lg bg-primary text-sm font-medium text-white hover:bg-primary-hover"
-            >
-              {signup.label}
-            </Link>
-          </div>
+          {userName ? (
+            <div className="mt-6 flex items-center justify-between gap-3 border-t border-line pt-6">
+              <p className="min-w-0 truncate text-sm text-muted">
+                Signed in as <span className="font-semibold text-ink">{userName}</span>
+              </p>
+              <form action={logoutAction}>
+                <button
+                  type="submit"
+                  className="inline-flex h-11 items-center justify-center rounded-lg border border-line px-4 text-sm font-medium text-ink hover:bg-subtle"
+                >
+                  Log out
+                </button>
+              </form>
+            </div>
+          ) : (
+            <div className="mt-6 grid grid-cols-2 gap-3 border-t border-line pt-6">
+              <Link
+                href={login.href}
+                className="inline-flex h-11 items-center justify-center rounded-lg border border-line text-sm font-medium text-ink hover:bg-subtle"
+              >
+                {login.label}
+              </Link>
+              <Link
+                href={signup.href}
+                className="inline-flex h-11 items-center justify-center rounded-lg bg-primary text-sm font-medium text-white hover:bg-primary-hover"
+              >
+                {signup.label}
+              </Link>
+            </div>
+          )}
         </nav>
       </SheetContent>
     </Sheet>

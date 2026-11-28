@@ -2,7 +2,7 @@ import Link from "next/link";
 import { MapPin, Star } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ListingBadge, ListingCard as ListingCardData } from "@/lib/api/types";
-import { formatMoney, formatRating, unitLabel } from "@/lib/format";
+import { formatDistance, formatMoney, formatRating, unitLabel } from "@/lib/format";
 import { CardImage } from "./card-image";
 
 /** Shared sizes so the skeleton matches the card exactly (no layout shift). */
@@ -28,7 +28,9 @@ interface ListingCardProps {
 export function ListingCard({ listing, preload }: ListingCardProps) {
   const badges = listing.badges.map((badge) => BADGE_LABELS[badge]).filter(Boolean) as string[];
   const isNew = listing.reviewCount === 0;
-  const location = [listing.area, listing.city].filter(Boolean).join(", ");
+  const place = [listing.area, listing.city].filter(Boolean).join(", ");
+  // With a location search the distance leads (browse FR-007).
+  const location = listing.distanceMeters != null ? `${formatDistance(listing.distanceMeters)} · ${place}` : place;
 
   const rating = isNew ? (
     <span className="font-semibold text-ink">New</span>

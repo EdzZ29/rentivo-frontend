@@ -15,7 +15,7 @@ export const siteConfig = {
 
 /** Header navigation (FR-006; URL contract in specs/001-landing-page/contracts/ui-contract.md). */
 export const mainNav: NavLink[] = [
-  { label: "Browse rentals", href: "/rentals" },
+  { label: "Rent now", href: "/rentals" },
   { label: "How it works", href: "/#how-it-works" },
   { label: "Become a provider", href: "/become-a-provider" },
   { label: "Affiliate program", href: "/affiliates" },

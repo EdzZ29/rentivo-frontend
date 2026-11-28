@@ -121,19 +121,20 @@ h3 {
 
 /*
  * Reveal on scroll (research R14): each section fades/slides in once when it enters the viewport
- * (RevealObserver adds `in-view`) and then stays fully visible. Content is hidden only after the
- * observer is running (`html.reveal-on`), so it is always shown without JavaScript.
+ * and then stays fully visible. <Reveal> arms it (`data-reveal`) only after that element has
+ * hydrated, so content is always shown without JavaScript. The transition runs only on the way in,
+ * so arming never animates a visible section out.
  */
-html.reveal-on .reveal {
+.reveal[data-reveal] {
   opacity: 0;
   transform: translateY(28px);
+}
+.reveal[data-reveal="shown"] {
+  opacity: 1;
+  transform: none;
   transition:
     opacity 0.7s var(--ease-out-soft),
     transform 0.7s var(--ease-out-soft);
-}
-html.reveal-on .reveal.in-view {
-  opacity: 1;
-  transform: none;
 }
 
 /*
@@ -163,39 +164,47 @@ html.reveal-on .reveal.in-view {
 
 /*
  * Home page (has a [data-hero-photo] hero): the header floats over the photo, transparent with
- * white text, and turns solid white within the first 160 px of scrolling (CSS scroll-driven
- * animation). Browsers without scroll timelines, and visitors who prefer reduced motion, keep the
- * normal solid header — it is never unreadable.
+ * white text. Once the page is scrolled, HeaderScrollState sets `data-scrolled="true"` and the
+ * header turns solid white with navy text. Without JavaScript, browsers with scroll timelines fade
+ * in a navy bar instead (white text stays readable); the rest keep the transparent header.
+ * `data-over-hero="false"` (HeroHeaderMode) turns this off while the home page is kept hidden in
+ * the DOM after navigating away (e.g. on /login).
  */
+body:has([data-hero-photo]) .site-header:not([data-over-hero="false"]) {
+  --hdr-fg: #ffffff;
+  --hdr-hover: rgb(255 255 255 / 0.14);
+  --hdr-cta-bg: #ffffff;
+  --hdr-cta-fg: #14213d;
+  position: fixed;
+  inset-inline: 0;
+  background-color: transparent;
+  border-color: transparent;
+  backdrop-filter: none;
+  transition:
+    background-color 0.3s var(--ease-out-soft),
+    border-color 0.3s var(--ease-out-soft);
+}
+body:has([data-hero-photo]) .site-header:not([data-over-hero="false"])[data-scrolled="true"] {
+  --hdr-fg: var(--color-navy);
+  --hdr-hover: #f1f5f9;
+  --hdr-cta-bg: var(--color-navy);
+  --hdr-cta-fg: #ffffff;
+  background-color: rgb(255 255 255 / 0.92);
+  border-color: var(--color-line);
+  backdrop-filter: blur(12px);
+}
 @supports (animation-timeline: scroll()) {
-  @media (prefers-reduced-motion: no-preference) {
-    body:has([data-hero-photo]) .site-header {
-      position: fixed;
-      inset-inline: 0;
-      animation: header-solid linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0 160px;
-    }
+  body:has([data-hero-photo]) .site-header:not([data-over-hero="false"]):not([data-scrolled]) {
+    animation: header-solid linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 160px;
   }
 }
 @keyframes header-solid {
-  from {
-    background-color: transparent;
-    border-color: transparent;
-    backdrop-filter: none;
-    --hdr-fg: #ffffff;
-    --hdr-hover: rgb(255 255 255 / 0.14);
-    --hdr-cta-bg: #ffffff;
-    --hdr-cta-fg: #14213d;
-  }
   to {
-    background-color: rgb(255 255 255 / 0.92);
-    border-color: var(--color-line);
+    background-color: rgb(20 33 61 / 0.92);
+    border-color: rgb(255 255 255 / 0.1);
     backdrop-filter: blur(12px);
-    --hdr-fg: #172033;
-    --hdr-hover: #f1f5f9;
-    --hdr-cta-bg: #14213d;
-    --hdr-cta-fg: #ffffff;
   }
 }
 
@@ -215,6 +224,17 @@ html.reveal-on .reveal.in-view {
 }
 .scrollbar-none::-webkit-scrollbar {
   display: none;
+}
+
+/* Horizontal scroller edges fade out, so a clipped item reads as "scroll for more". */
+.fade-left {
+  mask-image: linear-gradient(to right, transparent, #000 3rem);
+}
+.fade-right {
+  mask-image: linear-gradient(to left, transparent, #000 3rem);
+}
+.fade-left.fade-right {
+  mask-image: linear-gradient(to right, transparent, #000 3rem, #000 calc(100% - 3rem), transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -6,6 +6,7 @@ import heroPhoto from "../../../public/hero/el-nido.webp";
 import { siteConfig } from "@/config/site";
 import { formatCount } from "@/lib/format";
 import { MAX_LIMIT, getCategories, getPopularLocations } from "@/services/catalog";
+import { HeroHeaderMode } from "./hero-header-mode";
 import { HeroSearch } from "./hero-search";
 
 /** Trust numbers derived from live data (FR-008); hidden when either source is unavailable. */
@@ -78,6 +79,7 @@ function VerifiedBadge() {
 export function Hero() {
   return (
     <section aria-labelledby="hero-title" data-hero-photo className="relative isolate overflow-hidden">
+      <HeroHeaderMode />
       <div aria-hidden="true" className="absolute inset-0 -z-10">
         <Image
           src={heroPhoto}

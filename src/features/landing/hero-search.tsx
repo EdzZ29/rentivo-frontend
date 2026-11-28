@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { LayoutGrid } from "lucide-react";
 import { CategoryIcon } from "@/components/brand/category-icon";
+import { ChipScroller } from "@/components/shared/chip-scroller";
 import type { Category } from "@/lib/api/types";
 import { MAX_LIMIT, getCategories, getPopularCategories, getPopularLocations } from "@/services/catalog";
 import { SearchForm } from "./search-enhancer";
@@ -10,7 +11,7 @@ import { loadSection } from "./section";
 const CITY_LIST_ID = "search-cities";
 
 const PILL =
-  "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-sm font-medium whitespace-nowrap text-ink transition-colors select-none hover:border-navy/30 hover:bg-subtle peer-checked:border-navy peer-checked:bg-navy peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary";
+  "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-sm font-medium whitespace-nowrap text-ink transition-colors select-none peer-[:not(:checked)]:hover:border-navy/30 peer-[:not(:checked)]:hover:bg-subtle peer-checked:border-navy peer-checked:bg-navy peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary";
 
 function Pill({
   value,
@@ -47,12 +48,12 @@ function CategoryPills({ categories }: { categories: Pick<Category, "slug" | "na
   return (
     <fieldset className="mb-3 min-w-0 sm:mb-4">
       <legend className="sr-only">Category</legend>
-      <div className="scrollbar-none -mx-3 flex gap-2 overflow-x-auto px-3 py-0.5 sm:-mx-5 sm:px-5">
+      <ChipScroller className="-mx-1 -my-1.5 flex gap-2 px-1 py-1.5">
         <Pill value="" label="All" defaultChecked />
         {categories.map((category) => (
           <Pill key={category.slug} value={category.slug} label={category.name} iconKey={category.iconKey} />
         ))}
-      </div>
+      </ChipScroller>
     </fieldset>
   );
 }

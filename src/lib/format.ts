@@ -52,3 +52,10 @@ export function initials(name: string): string {
     .join("");
   return letters || "?";
 }
+
+/** 850 → "850 m"; 1234 → "1.2 km"; 25000 → "25 km". */
+export function formatDistance(meters: number): string {
+  if (meters < 1000) return `${Math.max(10, Math.round(meters / 10) * 10)} m`;
+  const km = meters / 1000;
+  return `${km < 10 ? km.toFixed(1) : Math.round(km)} km`;
+}

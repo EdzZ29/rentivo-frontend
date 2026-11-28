@@ -13,7 +13,7 @@ import { LandingSection, loadSection } from "./section";
 const ID = "categories";
 const TITLE = "Popular categories";
 const LIMIT = 8;
-const GRID = "grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-8";
+const GRID = "grid grid-cols-2 gap-3 md:grid-cols-4 sm:gap-4";
 const TILE = "flex h-full min-h-36 flex-col items-start justify-between gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 sm:p-5";
 
 export function categoryHref(slug: string) {
@@ -37,7 +37,7 @@ export function CategoryTiles({ categories }: { categories: Category[] }) {
               <CategoryIcon iconKey={category.iconKey} className="size-6" />
             </span>
             <span className="min-w-0">
-              <span className="line-clamp-2 text-sm font-bold text-ink">{category.name}</span>
+              <span className="block text-sm font-bold text-balance break-words text-ink sm:text-base">{category.name}</span>
               <span className="text-sm text-muted">
                 {formatCount(category.listingCount)} {category.listingCount === 1 ? "rental" : "rentals"}
               </span>

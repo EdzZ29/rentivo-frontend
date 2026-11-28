@@ -1,8 +1,9 @@
 import "server-only";
 
 import { cacheLife } from "next/cache";
-import { apiGet } from "@/lib/api/client";
+import { apiGet, type Query } from "@/lib/api/client";
 import type { Category, DataList, ListingCard, PopularLocation, ProviderProfile } from "@/lib/api/types";
+import type { operations } from "@/lib/api/schema";
 
 /**
  * Catalog reads for public pages (backend 002-marketplace-catalog, contract v0.4.0).
@@ -64,4 +65,13 @@ export async function getVerifiedProviders(limit = 8): Promise<ProviderProfile[]
   cacheLife("catalog");
   const { data } = await apiGet<DataList<ProviderProfile>>("/providers", { verifiedOnly: true, limit });
   return data;
+}
+
+export type SearchResult = operations["searchListings"]["responses"][200]["content"]["application/json"];
+
+/** `searchListings` — one page of results plus facets. Cached per distinct query for up to 60 s. */
+export async function searchListings(query: Query): Promise<SearchResult> {
+  "use cache";
+  cacheLife("catalog");
+  return apiGet<SearchResult>("/listings", query);
 }
