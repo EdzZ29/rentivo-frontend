@@ -47,6 +47,8 @@ export interface BrowseSearch {
   page: number;
   start?: string;
   end?: string;
+  /** Results layout: cards in a grid (default) or one row per rental. */
+  view?: "list";
 }
 
 export type RawParams = Record<string, string | string[] | undefined>;
@@ -235,6 +237,10 @@ export function parseSearch(raw: RawParams, categories: Category[]): ParsedSearc
   if (start && DATE.test(start)) search.start = start;
   if (end && DATE.test(end) && (!search.start || end > search.start)) search.end = end;
 
+  const view = first(raw.view);
+  if (view === "list") search.view = "list";
+  else if (view && view !== "grid") ignored.push("View");
+
   return { search, ignored: [...new Set(ignored)] };
 }
 
@@ -284,6 +290,7 @@ export function toHref(search: BrowseSearch, extra: Record<string, string> = {})
   set("sort", search.sort);
   set("start", search.start);
   set("end", search.end);
+  if (search.view) set("view", search.view);
   if (search.page > 1) set("page", search.page);
   for (const [key, value] of Object.entries(extra)) set(key, value);
   const query = params.toString();
@@ -353,7 +360,7 @@ export function activeFilters(search: BrowseSearch, categories: Category[]): Fil
 export function clearedSearch(search: BrowseSearch): BrowseSearch {
   return withChanges(
     { attr: {}, verifiedOnly: false, availableNow: false, page: 1 },
-    { q: search.q, sort: search.sort, start: search.start, end: search.end },
+    { q: search.q, sort: search.sort, start: search.start, end: search.end, view: search.view },
   );
 }
 

@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Info, SearchX, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Info, LayoutGrid, List, SearchX, X } from "lucide-react";
 import { ListingCard } from "@/components/marketplace/listing-card";
+import { ListingRow } from "@/components/marketplace/listing-row";
 import { RetryButton } from "@/components/shared/retry-button";
 import type { SearchResult } from "@/services/catalog";
 import { cn } from "@/lib/utils";
@@ -132,7 +133,18 @@ export function Notice({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function ResultsGrid({ listings }: { listings: SearchResult["data"] }) {
+export function ResultsGrid({ listings, view }: { listings: SearchResult["data"]; view?: "list" }) {
+  if (view === "list") {
+    return (
+      <ul className="flex flex-col gap-4">
+        {listings.map((listing, index) => (
+          <li key={listing.id}>
+            <ListingRow listing={listing} preload={index === 0} />
+          </li>
+        ))}
+      </ul>
+    );
+  }
   return (
     <ul className="grid gap-x-5 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">
       {listings.map((listing, index) => (
@@ -200,3 +212,31 @@ export function ResultsCount({ total, page }: { total: number; page: number }) {
   );
 }
 
+
+/** Grid / List switch; the choice is kept in the address (`view=list`). */
+export function ViewToggle({ search }: { search: BrowseSearch }) {
+  const item = "inline-flex h-10 items-center gap-1.5 px-3 text-sm font-semibold transition-colors";
+  const options = [
+    { label: "Grid", icon: LayoutGrid, view: undefined, href: toHref({ ...search, view: undefined }) },
+    { label: "List", icon: List, view: "list" as const, href: toHref({ ...search, view: "list" }) },
+  ];
+  return (
+    <div role="group" aria-label="Results layout" className="inline-flex overflow-hidden rounded-lg border border-line bg-surface">
+      {options.map((option) => {
+        const active = search.view === option.view;
+        return (
+          <Link
+            key={option.label}
+            href={option.href}
+            scroll={false}
+            aria-current={active ? "true" : undefined}
+            className={cn(item, active ? "bg-navy text-white" : "text-ink hover:bg-subtle")}
+          >
+            <option.icon aria-hidden="true" className="size-4" />
+            {option.label}
+          </Link>
+        );
+      })}
+    </div>
+  );
+}

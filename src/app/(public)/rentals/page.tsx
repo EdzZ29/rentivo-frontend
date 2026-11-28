@@ -18,6 +18,7 @@ import {
   ResultsError,
   ResultsGrid,
   SortSelect,
+  ViewToggle,
 } from "@/features/browse/results";
 import {
   activeFilters,
@@ -38,7 +39,7 @@ import { getCategories, searchListings, type SearchResult } from "@/services/cat
 
 const CONTAINER = "mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8";
 /** Parameters the page understands; anything else (e.g. utm_*) is kept but ignored. */
-const KNOWN = /^(q|category|subcategory|city|lat|lng|radiusKm|unit|minPrice|maxPrice|minRating|verifiedOnly|availableNow|sort|page|start|end|ignored|attr(Min|Max)?\[.+\])$/;
+const KNOWN = /^(q|category|subcategory|city|lat|lng|radiusKm|unit|minPrice|maxPrice|minRating|verifiedOnly|availableNow|sort|page|start|end|view|ignored|attr(Min|Max)?\[.+\])$/;
 
 async function loadCategories(): Promise<Category[] | null> {
   try {
@@ -174,6 +175,7 @@ async function BrowseContent({ searchParams }: { searchParams: PageProps<"/renta
           </div>
           {search.start && <input type="hidden" name="start" value={search.start} />}
           {search.end && <input type="hidden" name="end" value={search.end} />}
+          {search.view && <input type="hidden" name="view" value={search.view} />}
           <div className="mt-3 lg:hidden">
             <MobileCategoryChips search={search} categories={categories} facets={facets} />
           </div>
@@ -199,7 +201,10 @@ async function BrowseContent({ searchParams }: { searchParams: PageProps<"/renta
         <div className="min-w-0">
           <div className="flex flex-wrap items-end justify-between gap-4">
             {result ? <ResultsCount total={result.meta.totalItems} page={search.page} /> : <div />}
-            <SortSelect search={search} />
+            <div className="flex flex-wrap items-center gap-3">
+              <ViewToggle search={search} />
+              <SortSelect search={search} />
+            </div>
           </div>
 
           <div className="mt-4 flex flex-col gap-3">
@@ -221,7 +226,7 @@ async function BrowseContent({ searchParams }: { searchParams: PageProps<"/renta
                 <EmptyResults chips={chips} clearHref={clearHref} />
               ) : (
                 <>
-                  <ResultsGrid listings={result.data} />
+                  <ResultsGrid listings={result.data} view={search.view} />
                   <Pagination search={search} totalPages={result.meta.totalPages} />
                 </>
               )}
