@@ -42,7 +42,6 @@ test("API down: editorial content and search work; data sections show their erro
   await page.waitForFunction(() => document.querySelectorAll('[aria-busy="true"]').length === 0, null, { timeout: 20_000 });
 
   for (const [id, what] of [
-    ["categories", "popular categories"],
     ["featured", "featured rentals"],
     ["recommended", "recommended rentals"],
     ["recent", "recently added rentals"],

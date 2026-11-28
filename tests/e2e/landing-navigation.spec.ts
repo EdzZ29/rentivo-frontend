@@ -6,7 +6,7 @@ import { waitForSections } from "./support";
 const HEADER_LINKS = [
   ["Rent now", "/rentals"],
   ["How it works", "/#how-it-works"],
-  ["Become a provider", "/become-a-provider"],
+  ["Partners", "/partners"],
   ["Affiliate program", "/affiliates"],
   ["Log in", "/login"],
   ["Sign up", "/signup"],
@@ -88,7 +88,7 @@ test("footer shows live categories, link groups, legal links and the current yea
   expect(await footer.locator('a[href^="/rentals?category="]').count()).toBeGreaterThan(0);
   for (const [name, href] of [
     ["How it works", "/#how-it-works"],
-    ["Become a provider", "/become-a-provider"],
+    ["Partner with us", "/partners"],
     ["Affiliate program", "/affiliates"],
     ["FAQ", "/#faq"],
     ["Help center", "/help"],

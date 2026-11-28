@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { siteConfig, socialLinks } from "@/config/site";
 import { FOOTER_LINKS } from "@/features/landing/content";
 import { getPopularCategories } from "@/services/catalog";
+import { CookieSettingsButton } from "@/components/shared/cookie-consent";
 
 const LINK = "text-sm text-muted hover:text-primary";
 const FOOTER_CATEGORIES = 8;
@@ -100,11 +101,14 @@ export function SiteFooter() {
         ))}
       </div>
       <div className="border-t border-line">
-        <p className="mx-auto max-w-7xl px-4 py-5 text-sm text-muted sm:px-6 lg:px-8">
-          © <Suspense fallback={null}>
-            <CopyrightYear />
-          </Suspense> {siteConfig.name}. All rights reserved.
-        </p>
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-5 text-sm text-muted sm:px-6 lg:px-8">
+          <p>
+            © <Suspense fallback={null}>
+              <CopyrightYear />
+            </Suspense> {siteConfig.name}. All rights reserved.
+          </p>
+          <CookieSettingsButton className="font-medium text-muted underline-offset-4 hover:text-ink hover:underline" />
+        </div>
       </div>
     </footer>
   );

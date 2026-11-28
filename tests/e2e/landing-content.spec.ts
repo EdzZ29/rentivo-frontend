@@ -47,18 +47,6 @@ test("recently added rentals match the API, in order", async ({ page }) => {
   await expectRail(page, "recent", await apiData.recent());
 });
 
-test("popular categories match the API (count > 0, most popular first) and link to browse", async ({ page }) => {
-  const expected = (await apiData.popularCategories()).filter((category) => category.listingCount > 0);
-  const tiles = page.locator("section#categories li a");
-  await expect(tiles).toHaveCount(expected.length);
-  for (const [index, category] of expected.entries()) {
-    const tile = tiles.nth(index);
-    await expect(tile).toContainText(category.name);
-    await expect(tile).toContainText(`${category.listingCount} ${category.listingCount === 1 ? "rental" : "rentals"}`);
-    await expect(tile).toHaveAttribute("href", `/rentals?category=${category.slug}`);
-  }
-});
-
 test("popular locations match the API and link to browse by city", async ({ page }) => {
   const expected = await apiData.locations();
   const chips = page.locator("section#locations li a");

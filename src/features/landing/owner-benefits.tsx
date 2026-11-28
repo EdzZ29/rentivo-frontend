@@ -18,7 +18,7 @@ export function OwnerBenefits() {
             your terms.
           </p>
           <Link
-            href="/become-a-provider"
+            href="/partners"
             className="group mt-7 inline-flex h-12 items-center gap-2 rounded-full bg-surface px-6 text-sm font-bold text-navy transition-colors hover:bg-primary-soft"
           >
             Become a provider

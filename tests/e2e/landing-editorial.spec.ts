@@ -15,7 +15,7 @@ test("how it works explains renting in 4 numbered steps", async ({ page }) => {
 test("owners section lists at least 4 benefits and links to Become a provider", async ({ page }) => {
   const section = page.locator("section#owners");
   expect(await section.locator("li").count()).toBeGreaterThanOrEqual(4);
-  await expect(section.getByRole("link", { name: "Become a provider" })).toHaveAttribute("href", "/become-a-provider");
+  await expect(section.getByRole("link", { name: "Become a provider" })).toHaveAttribute("href", "/partners");
 });
 
 test("affiliate section links to the affiliate program", async ({ page }) => {

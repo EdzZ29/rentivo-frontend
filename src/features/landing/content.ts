@@ -173,7 +173,7 @@ export const FOOTER_LINKS: FooterGroup[] = [
     title: "Company",
     links: [
       { label: "How it works", href: "/#how-it-works" },
-      { label: "Become a provider", href: "/become-a-provider" },
+      { label: "Partner with us", href: "/partners" },
       { label: "Affiliate program", href: "/affiliates" },
     ],
   },

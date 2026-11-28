@@ -17,7 +17,7 @@ export const siteConfig = {
 export const mainNav: NavLink[] = [
   { label: "Rent now", href: "/rentals" },
   { label: "How it works", href: "/#how-it-works" },
-  { label: "Become a provider", href: "/become-a-provider" },
+  { label: "Partners", href: "/partners" },
   { label: "Affiliate program", href: "/affiliates" },
 ];
 
