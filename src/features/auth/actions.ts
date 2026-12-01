@@ -8,7 +8,7 @@ import { ACCESS_COOKIE } from "@/lib/auth/cookies";
 import { endSession, storeSession } from "@/lib/auth/session";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { PROMOTIONAL_CHANNELS, parseRole, safeNextPath, type AccountRole } from "./roles";
+import { AUTH_ROUTES, PROMOTIONAL_CHANNELS, audienceOf, safeNextPath, type Audience } from "./roles";
 
 export interface AuthFormState {
   /** Message for the whole form (shown in an alert). */
@@ -17,6 +17,8 @@ export interface AuthFormState {
   fieldErrors?: Record<string, string>;
   /** Submitted values to put back in the form (never the password). */
   values?: Record<string, string | string[]>;
+  /** The account belongs on another login page: say so and link to it. */
+  wrongDoor?: { message: string; href: string; label: string };
 }
 
 const GENERIC_ERROR = "Something went wrong on our side. Please try again in a moment.";
@@ -70,19 +72,39 @@ function messageFor(error: unknown): string {
   }
 }
 
-/** Why `session.user` can't sign in with the chosen role, or null when it can. */
-function roleProblem(role: AccountRole, session: AuthSession): string | null {
-  if (role === "owner" && !session.user.roles.includes("PROVIDER")) {
-    return "This account isn't registered as an owner. Log in as a renter, or create an owner account.";
+/** Why this account can't sign in through `audience`'s page (with the right page), or null. */
+function wrongDoor(audience: Audience, session: AuthSession): AuthFormState["wrongDoor"] | null {
+  const owner = audienceOf(session.user.roles);
+  if (owner === audience) return null;
+  // Owners are renters too (every account holds CUSTOMER), so they may also use the renter login.
+  if (audience === "renter" && owner === "owner") return null;
+  if (owner === "admin") {
+    return { message: "Administrator accounts sign in on the admin page.", href: AUTH_ROUTES.admin.login, label: "Go to admin sign in" };
   }
-  return null;
+  if (owner === "owner") {
+    return { message: "This is an owner account. Owners log in on the owner page.", href: AUTH_ROUTES.owner.login, label: "Go to owner login" };
+  }
+  return {
+    message: "This is a renter account. Renters log in on the regular login page.",
+    href: AUTH_ROUTES.renter.login,
+    label: "Go to renter login",
+  };
 }
 
-/** Log in, checking that the account holds the role chosen on the form. */
+/** Renter login (/login). */
 export async function loginAction(_previous: AuthFormState | undefined, form: FormData): Promise<AuthFormState> {
-  const role = parseRole(text(form, "role")) ?? "renter";
+  return signIn("renter", form);
+}
+
+/** Owner login (/owner/login). */
+export async function ownerLoginAction(_previous: AuthFormState | undefined, form: FormData): Promise<AuthFormState> {
+  return signIn("owner", form);
+}
+
+/** Log in, refusing accounts that belong on another login page. */
+async function signIn(audience: Audience, form: FormData): Promise<AuthFormState> {
   const email = text(form, "email");
-  const values = { role, email };
+  const values = { email };
 
   let session: AuthSession;
   try {
@@ -95,39 +117,43 @@ export async function loginAction(_previous: AuthFormState | undefined, form: Fo
     return { error: messageFor(error), values };
   }
 
-  const problem = roleProblem(role, session);
+  const problem = wrongDoor(audience, session);
   if (problem) {
-    // Not signed in with this role: end the session the API just opened.
+    // Wrong login page: end the session the API just opened.
     await apiRequest("auth/logout", {
       method: "POST",
       body: { refreshToken: session.refreshToken },
       quietClientErrors: true,
     }).catch(() => undefined);
-    return { error: problem, values };
+    return { wrongDoor: problem, values };
   }
 
   await storeSession(session);
   redirect(safeNextPath(text(form, "next")) ?? "/");
 }
 
-/** Create an account with the chosen roles (and an affiliate application), then sign in. */
+/** Renter sign-up (/signup). */
 export async function signupAction(_previous: AuthFormState | undefined, form: FormData): Promise<AuthFormState> {
-  const chosen = form.getAll("roles").map(parseRole).filter((role): role is AccountRole => role !== null);
+  return register("renter", form);
+}
+
+/** Owner sign-up (/owner/signup): an owner account can list rentals. */
+export async function ownerSignupAction(_previous: AuthFormState | undefined, form: FormData): Promise<AuthFormState> {
+  return register("owner", form);
+}
+
+/** Create the account for `audience`, then sign in. */
+async function register(audience: Audience, form: FormData): Promise<AuthFormState> {
   const values = {
     fullName: text(form, "fullName"),
     email: text(form, "email"),
-    roles: chosen,
   };
-
-  const fieldErrors: Record<string, string> = {};
-  if (chosen.length === 0) fieldErrors.roles = FIELD_MESSAGES.roles.default;
-  if (Object.keys(fieldErrors).length > 0) return { error: "Please check the highlighted fields.", fieldErrors, values };
 
   const body: RegisterRequest = {
     fullName: values.fullName,
     email: values.email,
     password: String(form.get("password") ?? ""),
-    roles: chosen.includes("owner") ? ["CUSTOMER", "PROVIDER"] : ["CUSTOMER"],
+    roles: audience === "owner" ? ["CUSTOMER", "PROVIDER"] : ["CUSTOMER"],
   };
 
   let session: AuthSession;
@@ -139,6 +165,7 @@ export async function signupAction(_previous: AuthFormState | undefined, form: F
         error: "An account with this email already exists.",
         fieldErrors: { email: "This email is already registered. Log in instead." },
         values,
+        wrongDoor: { message: "Already have an account?", href: AUTH_ROUTES[audience].login, label: "Log in" },
       };
     }
     return {

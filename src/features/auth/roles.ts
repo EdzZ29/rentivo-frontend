@@ -1,21 +1,26 @@
 import type { PromotionalChannel } from "@/lib/api/types";
 
 /**
- * Account types on the login and sign-up pages. Joining the affiliate program is a separate
- * application on the Affiliate program page (/affiliates).
+ * Each kind of account signs in through its own door: renters at /login and /signup, owners at
+ * /owner/login and /owner/signup, administrators at /admin. Joining the affiliate program is a
+ * separate application on the Affiliate program page (/affiliates).
  */
-export const ACCOUNT_ROLES = ["renter", "owner"] as const;
-export type AccountRole = (typeof ACCOUNT_ROLES)[number];
+export type Audience = "renter" | "owner";
 
-export const ROLE_COPY: Record<AccountRole, { label: string; title: string; description: string }> = {
-  renter: { label: "Renter", title: "Rent items", description: "Book cars, homes, gadgets and more." },
-  owner: { label: "Owner", title: "List my rentals", description: "Earn from things you already own." },
-};
+export const AUTH_ROUTES = {
+  renter: { login: "/login", signup: "/signup" },
+  owner: { login: "/owner/login", signup: "/owner/signup" },
+  admin: { login: "/admin" },
+} as const;
 
-export function parseRole(value: unknown): AccountRole | null {
-  return typeof value === "string" && (ACCOUNT_ROLES as readonly string[]).includes(value)
-    ? (value as AccountRole)
-    : null;
+/**
+ * Which door an account belongs to: administrators → admin, providers → owner, everyone else →
+ * renter. (Every account also holds CUSTOMER, so that role alone says nothing.)
+ */
+export function audienceOf(roles: readonly string[]): Audience | "admin" {
+  if (roles.includes("ADMIN")) return "admin";
+  if (roles.includes("PROVIDER")) return "owner";
+  return "renter";
 }
 
 export const PROMOTIONAL_CHANNELS: { value: PromotionalChannel; label: string }[] = [

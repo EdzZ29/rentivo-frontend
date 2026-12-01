@@ -2,6 +2,7 @@
 
 import { useId, useState, type ComponentProps, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
+import Link from "next/link";
 import { AlertCircle, Eye, EyeOff, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -71,12 +72,22 @@ export function FieldError({ id, message }: { id?: string; message?: string }) {
   );
 }
 
-export function FormAlert({ message }: { message?: string }) {
+export function FormAlert({ message, link }: { message?: string; link?: { href: string; label: string } }) {
   if (!message) return null;
   return (
     <div role="alert" className="flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800">
       <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-      <p>{message}</p>
+      <p>
+        {message}
+        {link && (
+          <>
+            {" "}
+            <Link href={link.href} className="font-semibold underline underline-offset-2 hover:text-red-950">
+              {link.label}
+            </Link>
+          </>
+        )}
+      </p>
     </div>
   );
 }

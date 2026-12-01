@@ -78,14 +78,14 @@ const WAYS: { icon: LucideIcon; title: string; text: string; cta: string; href: 
     title: "Rent out what you own",
     text: "List a car, condo, camera or tools you don't use every day and earn from it, on your own schedule and prices.",
     cta: "List your rentals",
-    href: "/signup?role=owner",
+    href: "/owner/signup",
   },
   {
     icon: Building2,
     title: "Grow your rental business",
     text: "Bring your fleet or properties to more customers, with listings, bookings and earnings in one place. Business tools for teams and locations are on the way.",
     cta: "Start as a provider",
-    href: "/signup?role=owner",
+    href: "/owner/signup",
   },
   {
     icon: Megaphone,
@@ -121,7 +121,7 @@ export default function PartnersPage() {
               <a href="#ways" className={`${BUTTON} bg-primary text-white hover:bg-primary-hover`}>
                 Learn more
               </a>
-              <Link href="/signup?role=owner" className={`${BUTTON} border border-line text-navy hover:bg-subtle`}>
+              <Link href="/owner/signup" className={`${BUTTON} border border-line text-navy hover:bg-subtle`}>
                 Become a provider
                 <ArrowRight aria-hidden="true" className="size-4 transition-transform group-hover:translate-x-0.5" />
               </Link>
@@ -207,7 +207,7 @@ export default function PartnersPage() {
               <p className="text-xl font-bold text-navy">Ready to grow with Rentivo?</p>
               <p className="mt-1 text-sm text-ink">Create your free account and list your first rental today.</p>
             </div>
-            <Link href="/signup?role=owner" className={`${BUTTON} bg-navy text-white hover:bg-primary`}>
+            <Link href="/owner/signup" className={`${BUTTON} bg-navy text-white hover:bg-primary`}>
               Get started
               <ArrowRight aria-hidden="true" className="size-4 transition-transform group-hover:translate-x-0.5" />
             </Link>
