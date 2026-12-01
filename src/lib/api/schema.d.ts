@@ -389,6 +389,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/partner-subscriptions/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in owner's partner plan and agreement status (never the commission rate). */
+        get: operations["getMyPartnerSubscription"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -498,6 +515,22 @@ export interface components {
         PlanCommission: {
             /** @description True when the plan has no default rate and the rate is negotiated with each partner. */
             negotiated: boolean;
+        };
+        /** @description The signed-in owner's partner plan. The commission rate is in the signed partner agreement, not here. */
+        PartnerSubscription: {
+            plan: components["schemas"]["SubscriptionPlan"];
+            /**
+             * @description PENDING_AGREEMENT = waiting for the signed partner agreement; ACTIVE = agreement signed, plan running.
+             * @enum {string}
+             */
+            status: "PENDING_AGREEMENT" | "ACTIVE" | "CANCELLED";
+            /**
+             * Format: date-time
+             * @description When the owner accepted the commission and partner agreement terms.
+             */
+            termsAcknowledgedAt: string;
+            /** Format: date-time */
+            agreementSignedAt: string | null;
         };
         /** @description A partner (owner/business) plan of the hybrid commission + subscription model. Pricing, commission and features are configured data, not hard-coded. */
         SubscriptionPlan: {
@@ -1455,6 +1488,36 @@ export interface operations {
                     "application/json": {
                         data: components["schemas"]["SubscriptionPlan"][];
                     };
+                };
+            };
+        };
+    };
+    getMyPartnerSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The owner's plan. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerSubscription"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description The account is not on a partner plan (code PARTNER_SUBSCRIPTION_NOT_FOUND). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };

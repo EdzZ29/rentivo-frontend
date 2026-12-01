@@ -133,7 +133,7 @@ async function signIn(audience: Audience, form: FormData): Promise<AuthFormState
   }
 
   await storeSession(session);
-  redirect(safeNextPath(text(form, "next")) ?? "/");
+  redirect(safeNextPath(text(form, "next")) ?? AUTH_ROUTES[audience].home);
 }
 
 /** Renter sign-up (/signup). */
@@ -192,7 +192,7 @@ async function register(audience: Audience, form: FormData): Promise<AuthFormSta
   }
 
   await storeSession(session);
-  redirect(safeNextPath(text(form, "next")) ?? "/");
+  redirect(safeNextPath(text(form, "next")) ?? AUTH_ROUTES[audience].home);
 }
 
 export async function logoutAction(): Promise<void> {

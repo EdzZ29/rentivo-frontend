@@ -2,6 +2,7 @@ import Link from "next/link";
 import { MobileMenu } from "@/components/layout/mobile-menu";
 import { authLinks, mainNav } from "@/config/site";
 import { logoutAction } from "@/features/auth/actions";
+import { AUTH_ROUTES } from "@/features/auth/roles";
 import { getCurrentUser } from "@/lib/auth/session";
 
 const GHOST =
@@ -51,6 +52,11 @@ export async function HeaderAccount() {
         </span>
         <span className="max-w-32 truncate">Hi, {firstName}</span>
       </span>
+      {user.roles.includes("PROVIDER") && (
+        <Link href={AUTH_ROUTES.owner.home} className={GHOST}>
+          Dashboard
+        </Link>
+      )}
       <form action={logoutAction}>
         <button type="submit" className={GHOST}>
           Log out

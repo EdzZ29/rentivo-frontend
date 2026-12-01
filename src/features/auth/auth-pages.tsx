@@ -52,7 +52,7 @@ const withNext = (href: string, next: string | null) => (next ? `${href}?next=${
 
 async function LoginContent({ audience, searchParams }: { audience: Audience; searchParams: SearchParams }) {
   const next = safeNextPath((await searchParams).next);
-  if (await getCurrentUser()) redirect(next ?? "/");
+  if (await getCurrentUser()) redirect(next ?? AUTH_ROUTES[audience].home);
   return (
     <>
       <LoginForm audience={audience} next={next} />
@@ -115,7 +115,7 @@ function ProviderTerms({ plan }: { plan?: SubscriptionPlan }) {
 async function SignupContent({ audience, searchParams }: { audience: Audience; searchParams: SearchParams }) {
   const params = await searchParams;
   const next = safeNextPath(params.next);
-  if (await getCurrentUser()) redirect(next ?? "/");
+  if (await getCurrentUser()) redirect(next ?? AUTH_ROUTES[audience].home);
   const plan = audience === "owner" ? await ownerSignupPlan(params.plan) : undefined;
   return (
     <>

@@ -8,8 +8,9 @@ import type { PromotionalChannel } from "@/lib/api/types";
 export type Audience = "renter" | "owner";
 
 export const AUTH_ROUTES = {
-  renter: { login: "/login", signup: "/signup" },
-  owner: { login: "/owner/login", signup: "/owner/signup" },
+  /** `home`: where the account lands after signing up or logging in (unless `?next=` says otherwise). */
+  renter: { login: "/login", signup: "/signup", home: "/" },
+  owner: { login: "/owner/login", signup: "/owner/signup", home: "/owner/dashboard" },
   admin: { login: "/admin" },
 } as const;
 
