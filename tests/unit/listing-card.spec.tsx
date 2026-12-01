@@ -1,5 +1,4 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
 import { ListingCard } from "@/components/marketplace/listing-card";
 import { listingFixture } from "./fixtures";
 

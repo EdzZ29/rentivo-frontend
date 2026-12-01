@@ -399,6 +399,134 @@ export interface paths {
         /** The signed-in owner's partner plan and agreement status (never the commission rate). */
         get: operations["getMyPartnerSubscription"];
         put?: never;
+        /** Become a partner (owner dashboard): join an open plan and accept the commission and partner agreement (contract) terms. The plan waits for the signed agreement (PENDING_AGREEMENT). Emails the owner and the Rentivo team about the agreement. */
+        post: operations["joinPartnerPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/owner/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in owner's public profile. */
+        get: operations["getOwnerProfile"];
+        /** Create (201) or update (200) the signed-in owner's public profile. The slug never changes. */
+        put: operations["upsertOwnerProfile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/owner/listings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in owner's listings in every status, recently changed first (not paginated). */
+        get: operations["listOwnerListings"];
+        put?: never;
+        /** Create a listing (details, pricing, rental rules) as a DRAFT or for Rentivo's review (PENDING_REVIEW). Owners never publish directly. */
+        post: operations["createOwnerListing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/owner/listings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** One of the signed-in owner's listings. */
+        get: operations["getOwnerListing"];
+        /** Replace a DRAFT or PENDING_REVIEW listing (fees and rules are replaced as a whole; the slug is kept). */
+        put: operations["updateOwnerListing"];
+        post?: never;
+        /** Delete a DRAFT or PENDING_REVIEW listing. */
+        delete: operations["deleteOwnerListing"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Price a rental period for a listing (cheapest priced unit for the renter, whole units rounded up, plus fees) and whether a unit is free then. */
+        post: operations["quoteBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Request to book: the period, contact details, the answers to the category's booking fields and the payment method. The booking holds the dates (REQUESTED) until the owner answers. Emails the renter and the owner. */
+        post: operations["createBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in renter's bookings, newest first (up to 100). */
+        get: operations["listMyBookings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/me/{reference}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reference: string;
+            };
+            cookie?: never;
+        };
+        /** One of the signed-in renter's bookings. */
+        get: operations["getMyBooking"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -430,12 +558,18 @@ export interface components {
             /** @description CUSTOMER is always granted; include PROVIDER to list rentals as an owner. */
             roles?: ("CUSTOMER" | "PROVIDER")[];
             /**
-             * @description Owners only (roles include PROVIDER): the partner plan to sign up for; it must be AVAILABLE (422 PLAN_NOT_AVAILABLE otherwise). Defaults to the recommended open plan. Sent without PROVIDER → 422 OWNERS_ONLY.
+             * @description Owners only (roles include PROVIDER), optional: a partner plan to join at sign-up; needs acceptPartnerTerms, and must be AVAILABLE (422 PLAN_NOT_AVAILABLE otherwise). Owners usually sign up without a plan and join from the dashboard (POST /partner-subscriptions/me). Sent without PROVIDER → 422 OWNERS_ONLY.
              * @example professional
              */
             planCode?: string;
-            /** @description Owners only, and required for them (422 REQUIRED unless true): the owner accepts that Rentivo charges a commission on each completed booking and that the plan is governed by a partner agreement (contract) that sets the rate. Sent without PROVIDER → 422 OWNERS_ONLY. */
+            /** @description Owners only, optional: true when the owner accepts that Rentivo charges a commission on each completed booking and that the plan is governed by a partner agreement (contract) that sets the rate; it then joins planCode (or the recommended open plan). Must be true when sent or when planCode is sent (422 REQUIRED). Sent without PROVIDER → 422 OWNERS_ONLY. */
             acceptPartnerTerms?: boolean;
+        };
+        JoinPartnerPlanRequest: {
+            /** @description An open (AVAILABLE) plan; omitted → the recommended open plan. */
+            planCode?: string;
+            /** @description Must be true: the owner accepts that Rentivo charges a commission on each completed booking and that the plan is governed by a partner agreement (contract) setting the rate. */
+            acceptPartnerTerms: boolean;
         };
         CreateAffiliateApplicationRequest: {
             promotionalChannels: components["schemas"]["PromotionalChannel"][];
@@ -551,6 +685,255 @@ export interface components {
             status: components["schemas"]["PlanAvailability"];
             recommended: boolean;
         };
+        /** @enum {string} */
+        ProviderType: "INDIVIDUAL" | "BUSINESS";
+        UpsertOwnerProfileRequest: {
+            type: components["schemas"]["ProviderType"];
+            /** @description The name renters see on listings. */
+            displayName: string;
+            city: string;
+            bio?: string | null;
+        };
+        OwnerProfile: {
+            id: components["schemas"]["Uuid"];
+            /** @description Public profile address /providers/{slug}. */
+            slug: string;
+            type: components["schemas"]["ProviderType"];
+            displayName: string;
+            city: string;
+            bio: string | null;
+            verified: boolean;
+            /** Format: date */
+            memberSince: string;
+        };
+        /** @enum {string} */
+        ListingStatus: "DRAFT" | "PENDING_REVIEW" | "PUBLISHED" | "ARCHIVED";
+        /** @description Peso amount as a decimal string, e.g. "1500" or "1499.50". */
+        AmountInput: string;
+        /**
+         * @description ONE_TIME per booking, or PER_UNIT per hour/day/week/month booked.
+         * @enum {string}
+         */
+        FeeChargeType: "ONE_TIME" | "PER_UNIT";
+        OwnerListingInput: {
+            /** @description Top-level category slug. */
+            categorySlug: string;
+            /** @description A subcategory of the category; omit or null for none. */
+            subcategorySlug?: string | null;
+            title: string;
+            description: string;
+            /** @description Category attribute values by key (string, number, boolean or string[]), checked against the category. */
+            attributes: {
+                [key: string]: unknown;
+            };
+            /** @description At least one price, each above zero. */
+            prices: {
+                hour?: components["schemas"]["AmountInput"];
+                day?: components["schemas"]["AmountInput"];
+                week?: components["schemas"]["AmountInput"];
+                month?: components["schemas"]["AmountInput"];
+            };
+            /** @description Refundable security deposit; omit or null for none. */
+            deposit?: components["schemas"]["AmountInput"] | null;
+            fees: {
+                name: string;
+                amount: components["schemas"]["AmountInput"];
+                chargeType: components["schemas"]["FeeChargeType"];
+            }[];
+            minDurationHours?: number | null;
+            maxDurationHours?: number | null;
+            unitsAvailable: number;
+            city: string;
+            /** @description Barangay, district or landmark. */
+            area: string;
+            /** @description Exact pick-up point; public pages show it rounded. */
+            latitude: number;
+            longitude: number;
+            /** @description Rental rules, in order. */
+            policies: string[];
+            /** @description true sends the listing for Rentivo's review (PENDING_REVIEW); false saves a DRAFT. */
+            submitForReview: boolean;
+        };
+        OwnerCategoryRef: {
+            slug: string;
+            name: string;
+        };
+        NullableMoney: components["schemas"]["Money"] | null;
+        OwnerListing: {
+            id: components["schemas"]["Uuid"];
+            slug: string;
+            status: components["schemas"]["ListingStatus"];
+            /** @description The owner may still edit or delete it (DRAFT or PENDING_REVIEW). */
+            editable: boolean;
+            title: string;
+            description: string;
+            category: components["schemas"]["OwnerCategoryRef"];
+            subcategory: components["schemas"]["OwnerCategoryRef"] | null;
+            attributes: {
+                [key: string]: unknown;
+            };
+            prices: {
+                hour: components["schemas"]["NullableMoney"];
+                day: components["schemas"]["NullableMoney"];
+                week: components["schemas"]["NullableMoney"];
+                month: components["schemas"]["NullableMoney"];
+            };
+            deposit: components["schemas"]["NullableMoney"];
+            fees: {
+                name: string;
+                amount: components["schemas"]["Money"];
+                chargeType: components["schemas"]["FeeChargeType"];
+            }[];
+            minDurationHours: number | null;
+            maxDurationHours: number | null;
+            unitsAvailable: number;
+            city: string;
+            area: string;
+            latitude: number;
+            longitude: number;
+            policies: string[];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: date-time */
+            publishedAt: string | null;
+        };
+        /**
+         * @description TIME is HH:MM (24-hour). NUMBER answers are whole numbers.
+         * @enum {string}
+         */
+        BookingFieldType: "TEXT" | "NUMBER" | "SELECT" | "BOOLEAN" | "TIME";
+        /** @description A question the renter answers when booking in this category (data-driven, per category). */
+        BookingField: {
+            /** @example driverAge */
+            key: string;
+            /**
+             * @description Form section the field belongs to.
+             * @example Driver details
+             */
+            section: string;
+            label: string;
+            type: components["schemas"]["BookingFieldType"];
+            required: boolean;
+            /** @description Required only when another field has this value. */
+            requiredWhen: {
+                key: string;
+                value: string | boolean;
+            } | null;
+            options: components["schemas"]["AttributeOption"][];
+            /** @description NUMBER minimum. */
+            min: number | null;
+            /** @description NUMBER maximum, or TEXT length limit (default 200). */
+            max: number | null;
+            placeholder: string | null;
+            help: string | null;
+        };
+        /**
+         * @description REQUESTED and CONFIRMED hold the listing's dates.
+         * @enum {string}
+         */
+        BookingStatus: "REQUESTED" | "CONFIRMED" | "DECLINED" | "CANCELLED" | "COMPLETED";
+        /**
+         * @description PAY_AT_PICKUP — paid to the owner at pick-up or check-in (no online payment yet).
+         * @enum {string}
+         */
+        PaymentMethod: "PAY_AT_PICKUP";
+        /** @enum {string} */
+        PricingUnit: "hour" | "day" | "week" | "month";
+        BookingPeriod: {
+            /** @description Listing id or slug. */
+            listing: string;
+            /**
+             * Format: date-time
+             * @description ISO 8601 with offset, e.g. 2026-12-03T10:00:00+08:00. Not in the past; at most a year ahead.
+             */
+            start: string;
+            /**
+             * Format: date-time
+             * @description After start.
+             */
+            end: string;
+        };
+        BookingContact: {
+            fullName: string;
+            /** @description Mobile number with country code, e.g. +63 917 123 4567. */
+            phone: string;
+            /**
+             * Format: email
+             * @description Where the booking voucher is sent.
+             */
+            email: string;
+        };
+        CreateBookingRequest: components["schemas"]["BookingPeriod"] & {
+            contact: components["schemas"]["BookingContact"];
+            /** @description Answers to the category's bookingFields by key (string, whole number or boolean). */
+            details: {
+                [key: string]: unknown;
+            };
+            specialRequests?: string | null;
+            paymentMethod: components["schemas"]["PaymentMethod"];
+        };
+        BookingPrice: {
+            unit: components["schemas"]["PricingUnit"];
+            /** @description Units charged, rounded up (a month is 30 days). */
+            unitCount: number;
+            unitPrice: components["schemas"]["Money"];
+            rental: components["schemas"]["Money"];
+            fees: {
+                name: string;
+                chargeType: components["schemas"]["FeeChargeType"];
+                amount: components["schemas"]["Money"];
+            }[];
+            feesTotal: components["schemas"]["Money"];
+            /** @description rental + feesTotal. */
+            total: components["schemas"]["Money"];
+            /** @description Refundable security deposit, paid separately (not in total). */
+            deposit: components["schemas"]["NullableMoney"];
+        };
+        BookingQuote: {
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            durationHours: number;
+            /** @description A unit is free for the whole period. */
+            available: boolean;
+            price: components["schemas"]["BookingPrice"];
+        };
+        Booking: {
+            /** @example RV-7K2M9QXA */
+            reference: string;
+            status: components["schemas"]["BookingStatus"];
+            listing: {
+                slug: string;
+                title: string;
+                city: string;
+                area: string;
+                categorySlug: string;
+                categoryName: string;
+                /** Format: uri */
+                imageUrl: string | null;
+            };
+            providerName: string;
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            price: components["schemas"]["BookingPrice"];
+            contact: components["schemas"]["BookingContact"];
+            /** @description The booking answers, in form order, ready to display. */
+            details: {
+                key: string;
+                section: string;
+                label: string;
+                displayValue: string;
+            }[];
+            specialRequests: string | null;
+            paymentMethod: components["schemas"]["PaymentMethod"];
+            /** Format: date-time */
+            createdAt: string;
+        };
         PageMeta: {
             page: number;
             pageSize: number;
@@ -631,6 +1014,8 @@ export interface components {
                 attributes?: components["schemas"]["CategoryAttribute"][];
             })[];
             attributes: components["schemas"]["CategoryAttribute"][];
+            /** @description What a renter answers when booking in this category, in form order. */
+            bookingFields: components["schemas"]["BookingField"][];
         };
         ProviderSummary: {
             /** Format: uuid */
@@ -1512,6 +1897,487 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             /** @description The account is not on a partner plan (code PARTNER_SUBSCRIPTION_NOT_FOUND). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    joinPartnerPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JoinPartnerPlanRequest"];
+            };
+        };
+        responses: {
+            /** @description Joined. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerSubscription"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Not an owner account (code OWNER_ROLE_REQUIRED). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Already on a current (not cancelled) plan (code PARTNER_SUBSCRIPTION_EXISTS). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description acceptPartnerTerms not true (REQUIRED) or the plan isn't open (PLAN_NOT_AVAILABLE). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getOwnerProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The profile. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnerProfile"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Not an owner account (code OWNER_ROLE_REQUIRED). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No profile yet (code OWNER_PROFILE_NOT_FOUND). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    upsertOwnerProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertOwnerProfileRequest"];
+            };
+        };
+        responses: {
+            /** @description Profile updated. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnerProfile"];
+                };
+            };
+            /** @description Profile created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnerProfile"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Not an owner account (OWNER_ROLE_REQUIRED) or the profile is suspended (OWNER_SUSPENDED). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    listOwnerListings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The owner's listings (empty before a profile exists). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OwnerListing"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createOwnerListing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnerListingInput"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnerListing"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description Set up the owner profile first (code OWNER_PROFILE_NOT_FOUND). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Join a partner plan first (code PARTNER_PLAN_REQUIRED). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Invalid input; besides the usual field codes: UNKNOWN_CATEGORY (categorySlug), UNKNOWN_SUBCATEGORY (subcategorySlug), INVALID_VALUE (attributes.<key>), REQUIRED (prices, when no price is set), OUT_OF_RANGE (prices.<unit> of zero; maxDurationHours below minDurationHours). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getOwnerListing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The listing. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnerListing"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description Not one of this owner's listings (code LISTING_NOT_FOUND). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    updateOwnerListing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnerListingInput"];
+            };
+        };
+        responses: {
+            /** @description Updated. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnerListing"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description Not one of this owner's listings (code LISTING_NOT_FOUND). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Published or archived listings are changed through support (code LISTING_NOT_EDITABLE). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    deleteOwnerListing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description Not one of this owner's listings (code LISTING_NOT_FOUND). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Published listings can't be deleted here (code LISTING_NOT_EDITABLE). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    quoteBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingPeriod"];
+            };
+        };
+        responses: {
+            /** @description The quote. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingQuote"];
+                };
+            };
+            /** @description No publicly visible listing with that id or slug (code LISTING_NOT_FOUND). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Invalid period: start IN_THE_PAST or OUT_OF_RANGE (over a year ahead), end BEFORE_START, DURATION_TOO_SHORT / DURATION_TOO_LONG (the listing's minimum and maximum rental). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    createBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateBookingRequest"];
+            };
+        };
+        responses: {
+            /** @description Booking requested. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description No publicly visible listing with that id or slug (code LISTING_NOT_FOUND). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No unit is free for the whole period (LISTING_NOT_AVAILABLE), or the renter owns the listing (OWN_LISTING). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Invalid period (as for quoteBooking), contact, or booking details at details.<key>: REQUIRED, UNKNOWN_FIELD, INVALID_TYPE, INVALID_VALUE, INVALID_FORMAT, OUT_OF_RANGE, TOO_LONG. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listMyBookings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The bookings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Booking"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    getMyBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The booking. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Not one of this renter's bookings (code BOOKING_NOT_FOUND). */
             404: {
                 headers: {
                     [name: string]: unknown;

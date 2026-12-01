@@ -1,4 +1,3 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { apiGet, buildApiUrl, resolveApiBaseUrl } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 

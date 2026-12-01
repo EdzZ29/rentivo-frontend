@@ -1,4 +1,3 @@
-import { describe, expect, it } from "vitest";
 import { formatCount, formatMoney, formatPrice, formatRating, initials, unitLabel } from "@/lib/format";
 
 describe("formatMoney", () => {

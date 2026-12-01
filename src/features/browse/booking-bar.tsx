@@ -22,7 +22,7 @@ const BOX =
   "flex min-h-14 min-w-0 items-center gap-3 rounded-lg border border-line bg-surface px-3.5 transition-colors hover:border-input has-focus-visible:border-primary has-focus-visible:ring-3 has-focus-visible:ring-primary/20";
 const FIELD_LABEL = "block text-[11px] leading-tight font-medium text-muted";
 const FIELD_INPUT =
-  "w-full min-w-0 bg-transparent text-sm font-semibold text-ink outline-none placeholder:font-medium placeholder:text-muted/70";
+  "w-full min-w-0 bg-transparent text-sm font-semibold text-ink outline-none! placeholder:font-medium placeholder:text-muted/70";
 
 interface BookingBarProps {
   mode: BookingMode;
@@ -91,7 +91,7 @@ function TimeField({ name, label, value, onChange }: { name: string; label: stri
       value={value}
       {...DEFER}
       onChange={(event) => onChange(event.currentTarget.value)}
-      className="shrink-0 cursor-pointer appearance-none self-end rounded bg-transparent text-sm font-semibold text-ink outline-none hover:text-primary focus-visible:text-primary"
+      className="shrink-0 cursor-pointer appearance-none self-end rounded bg-transparent text-sm font-semibold text-ink outline-none! hover:text-primary focus-visible:text-primary"
     >
       {TIME_OPTIONS.map((time) => (
         <option key={time} value={time}>

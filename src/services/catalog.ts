@@ -2,7 +2,8 @@ import "server-only";
 
 import { cacheLife } from "next/cache";
 import { apiGet, type Query } from "@/lib/api/client";
-import type { Category, DataList, ListingCard, PopularLocation, ProviderProfile } from "@/lib/api/types";
+import { isApiError } from "@/lib/api/errors";
+import type { Category, DataList, ListingCard, ListingDetail, PopularLocation, ProviderProfile } from "@/lib/api/types";
 import type { operations } from "@/lib/api/schema";
 
 /**
@@ -74,4 +75,16 @@ export async function searchListings(query: Query): Promise<SearchResult> {
   "use cache";
   cacheLife("catalog");
   return apiGet<SearchResult>("/listings", query);
+}
+
+/** `getListing` — one public listing by slug, or null when it doesn't exist or isn't public. */
+export async function getListing(slug: string): Promise<ListingDetail | null> {
+  "use cache";
+  cacheLife("catalog");
+  try {
+    return await apiGet<ListingDetail>(`/listings/${encodeURIComponent(slug)}`);
+  } catch (error) {
+    if (isApiError(error) && error.status === 404) return null;
+    throw error;
+  }
 }

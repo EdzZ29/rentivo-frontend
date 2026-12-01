@@ -8,7 +8,7 @@ import { ACCESS_COOKIE } from "@/lib/auth/cookies";
 import { endSession, storeSession } from "@/lib/auth/session";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { AUTH_ROUTES, PROMOTIONAL_CHANNELS, audienceOf, safeNextPath, type Audience } from "./roles";
+import { AUTH_ROUTES, OWNER_ROUTES, PROMOTIONAL_CHANNELS, audienceOf, safeNextPath, type Audience } from "./roles";
 
 export interface AuthFormState {
   /** Message for the whole form (shown in an alert). */
@@ -146,30 +146,22 @@ export async function ownerSignupAction(_previous: AuthFormState | undefined, fo
   return register("owner", form);
 }
 
-/** Create the account for `audience`, then sign in. */
+/**
+ * Create the account for `audience`, then sign in. Owners sign up with the same plain form as
+ * renters (no email confirmation) and land on their dashboard, where they do the partner setup.
+ */
 async function register(audience: Audience, form: FormData): Promise<AuthFormState> {
   const planCode = text(form, "planCode");
-  const acceptPartnerTerms = form.get("acceptPartnerTerms") === "true";
   const values = {
     fullName: text(form, "fullName"),
     email: text(form, "email"),
   };
-
-  // Owners must accept the commission and partner agreement terms (the API checks this too).
-  if (audience === "owner" && !acceptPartnerTerms) {
-    return {
-      error: "Please check the highlighted fields.",
-      fieldErrors: { acceptPartnerTerms: FIELD_MESSAGES.acceptPartnerTerms.default },
-      values,
-    };
-  }
 
   const body: RegisterRequest = {
     fullName: values.fullName,
     email: values.email,
     password: String(form.get("password") ?? ""),
     roles: audience === "owner" ? ["CUSTOMER", "PROVIDER"] : ["CUSTOMER"],
-    ...(audience === "owner" ? { acceptPartnerTerms: true, ...(planCode ? { planCode } : {}) } : {}),
   };
 
   let session: AuthSession;
@@ -192,7 +184,12 @@ async function register(audience: Audience, form: FormData): Promise<AuthFormSta
   }
 
   await storeSession(session);
-  redirect(safeNextPath(text(form, "next")) ?? AUTH_ROUTES[audience].home);
+  // A plan picked on the Partner plans page is preselected in the dashboard's partner setup.
+  const home =
+    audience === "owner" && /^[a-z0-9-]{1,40}$/.test(planCode)
+      ? `${OWNER_ROUTES.setup}?plan=${planCode}`
+      : AUTH_ROUTES[audience].home;
+  redirect(safeNextPath(text(form, "next")) ?? home);
 }
 
 export async function logoutAction(): Promise<void> {

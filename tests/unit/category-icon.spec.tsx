@@ -1,5 +1,4 @@
 import { render } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
 import { CATEGORY_ICONS, CategoryIcon } from "@/components/brand/category-icon";
 
 /** Icon keys seeded by backend 002 (SeedCategories migration). */

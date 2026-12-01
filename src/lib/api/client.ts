@@ -49,9 +49,9 @@ function logFailure(path: string, error: ApiError) {
 }
 
 export interface RequestOptions {
-  method?: "GET" | "POST";
+  method?: "GET" | "POST" | "PUT" | "DELETE";
   query?: Query;
-  /** JSON request body (POST). */
+  /** JSON request body (POST, PUT). */
   body?: unknown;
   /** Bearer access token for authenticated operations. */
   accessToken?: string;

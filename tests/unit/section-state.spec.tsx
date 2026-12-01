@@ -1,5 +1,4 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
 import { SectionLoading, SectionState, loadErrorTitle } from "@/components/marketplace/section-state";
 import { SectionHeader } from "@/components/marketplace/section-header";
 

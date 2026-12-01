@@ -1,5 +1,4 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
 import { ProviderCard } from "@/components/marketplace/provider-card";
 import { providerFixture } from "./fixtures";
 

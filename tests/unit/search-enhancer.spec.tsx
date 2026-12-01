@@ -1,6 +1,5 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SearchForm, buildSearchHref, todayIso, validateSearch } from "@/features/landing/search-enhancer";
 
 const push = vi.fn();

@@ -14,6 +14,16 @@ export const AUTH_ROUTES = {
   admin: { login: "/admin" },
 } as const;
 
+/** Owner dashboard pages. */
+export const OWNER_ROUTES = {
+  dashboard: "/owner/dashboard",
+  /** Partner setup: owner profile, plan, and the commission and contract terms. */
+  setup: "/owner/setup",
+  listings: "/owner/listings",
+  newListing: "/owner/listings/new",
+  editListing: (id: string) => `/owner/listings/${id}/edit`,
+} as const;
+
 /**
  * Which door an account belongs to: administrators → admin, providers → owner, everyone else →
  * renter. (Every account also holds CUSTOMER, so that role alone says nothing.)
