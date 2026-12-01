@@ -36,6 +36,8 @@ const FORM_FIELD: Record<string, string> = {
   roles: "roles",
   promotionalChannels: "channels",
   websiteUrl: "websiteUrl",
+  planCode: "planCode",
+  acceptPartnerTerms: "acceptPartnerTerms",
 };
 
 const FIELD_MESSAGES: Record<string, Record<string, string>> = {
@@ -45,6 +47,8 @@ const FIELD_MESSAGES: Record<string, Record<string, string>> = {
   channels: { default: "Choose at least one place where you'll promote Rentivo." },
   websiteUrl: { default: "Enter a full link starting with https://" },
   roles: { default: "Choose how you'll use Rentivo." },
+  planCode: { default: "That plan isn't open right now. Choose another plan." },
+  acceptPartnerTerms: { default: "Accept the commission and partner agreement terms to become an owner." },
 };
 
 function fieldErrorsFrom(error: ApiError): Record<string, string> {
@@ -144,16 +148,28 @@ export async function ownerSignupAction(_previous: AuthFormState | undefined, fo
 
 /** Create the account for `audience`, then sign in. */
 async function register(audience: Audience, form: FormData): Promise<AuthFormState> {
+  const planCode = text(form, "planCode");
+  const acceptPartnerTerms = form.get("acceptPartnerTerms") === "true";
   const values = {
     fullName: text(form, "fullName"),
     email: text(form, "email"),
   };
+
+  // Owners must accept the commission and partner agreement terms (the API checks this too).
+  if (audience === "owner" && !acceptPartnerTerms) {
+    return {
+      error: "Please check the highlighted fields.",
+      fieldErrors: { acceptPartnerTerms: FIELD_MESSAGES.acceptPartnerTerms.default },
+      values,
+    };
+  }
 
   const body: RegisterRequest = {
     fullName: values.fullName,
     email: values.email,
     password: String(form.get("password") ?? ""),
     roles: audience === "owner" ? ["CUSTOMER", "PROVIDER"] : ["CUSTOMER"],
+    ...(audience === "owner" ? { acceptPartnerTerms: true, ...(planCode ? { planCode } : {}) } : {}),
   };
 
   let session: AuthSession;

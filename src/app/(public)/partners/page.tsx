@@ -5,6 +5,7 @@ import { ArrowRight, Building2, KeyRound, ListChecks, Megaphone, Rocket, UserPlu
 import { CardImage } from "@/components/marketplace/card-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { OWNER_BENEFITS } from "@/features/landing/content";
+import { PartnerPlans, PartnerPlansSkeleton } from "@/features/partners/partner-plans";
 import { CONTAINER } from "@/features/landing/section";
 import { getCategories, getFeaturedListings } from "@/services/catalog";
 
@@ -163,6 +164,22 @@ export default function PartnersPage() {
               </li>
             ))}
           </ul>
+        </div>
+      </section>
+
+      <section id="plans" aria-labelledby="plans-title" className="scroll-mt-20 pb-14 sm:pb-20">
+        <div className={CONTAINER}>
+          <p className="text-sm font-semibold text-primary">Partner plans</p>
+          <h2 id="plans-title" className="mt-2 text-3xl font-extrabold text-navy sm:text-4xl">
+            Start free, upgrade as you grow
+          </h2>
+          <p className="mt-3 max-w-2xl text-base text-ink">
+            List your rentals for free and pay a small commission only when a booking is completed. Paid plans add tools
+            for growing rental businesses.
+          </p>
+          <Suspense fallback={<PartnerPlansSkeleton />}>
+            <PartnerPlans />
+          </Suspense>
         </div>
       </section>
 

@@ -1,7 +1,11 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { FileText } from "lucide-react";
+import type { SubscriptionPlan } from "@/lib/api/types";
 import { getCurrentUser } from "@/lib/auth/session";
+import { planCommission, planPrice } from "@/features/partners/partner-plans";
+import { getSubscriptionPlans } from "@/services/partners";
 import { AuthCard, AuthFormFallback } from "./auth-card";
 import { LoginForm } from "./login-form";
 import { AUTH_ROUTES, safeNextPath, type Audience } from "./roles";
@@ -63,12 +67,60 @@ async function LoginContent({ audience, searchParams }: { audience: Audience; se
   );
 }
 
+/**
+ * The plan an owner signs up for: the one chosen on the Partner plans page (`?plan=`) when it is
+ * open, else the recommended open plan. Undefined when plans can't be loaded (the API then picks
+ * its default).
+ */
+async function ownerSignupPlan(choice: unknown): Promise<SubscriptionPlan | undefined> {
+  try {
+    const open = (await getSubscriptionPlans()).filter((plan) => plan.status === "AVAILABLE");
+    return (
+      (typeof choice === "string" ? open.find((plan) => plan.code === choice) : undefined) ??
+      open.find((plan) => plan.recommended) ??
+      open[0]
+    );
+  } catch {
+    return undefined;
+  }
+}
+
+/** What becoming a provider means: the chosen plan, commission on completed bookings, and the contract. */
+function ProviderTerms({ plan }: { plan?: SubscriptionPlan }) {
+  return (
+    <section aria-labelledby="provider-terms-title" className="mb-6 rounded-xl border border-primary/20 bg-primary-soft p-4 text-sm text-navy">
+      <h2 id="provider-terms-title" className="flex items-center gap-2 font-bold">
+        <FileText aria-hidden="true" className="size-4" />
+        Becoming a Rentivo provider
+      </h2>
+      {plan && (
+        <p className="mt-2">
+          Your plan: <strong className="font-semibold">{plan.name}</strong> · {planPrice(plan)} · {planCommission(plan)}.{" "}
+          <Link href="/partners#plans" className="font-semibold text-primary hover:underline">
+            Change plan
+          </Link>
+        </p>
+      )}
+      <ul className="mt-2 flex list-disc flex-col gap-1 pl-5">
+        <li>Rentivo charges a commission on every completed booking. Listing your rentals has no commission.</li>
+        <li>
+          Your commission rate{plan?.price && Number(plan.price.amount) === 0 ? "" : " and monthly fee"} are set out in your
+          partner agreement (contract). Rentivo sends it to you, and your plan starts once it is signed.
+        </li>
+      </ul>
+    </section>
+  );
+}
+
 async function SignupContent({ audience, searchParams }: { audience: Audience; searchParams: SearchParams }) {
-  const next = safeNextPath((await searchParams).next);
+  const params = await searchParams;
+  const next = safeNextPath(params.next);
   if (await getCurrentUser()) redirect(next ?? "/");
+  const plan = audience === "owner" ? await ownerSignupPlan(params.plan) : undefined;
   return (
     <>
-      <SignupForm audience={audience} next={next} />
+      {audience === "owner" && <ProviderTerms plan={plan} />}
+      <SignupForm audience={audience} next={next} planCode={plan?.code} />
       <Footer
         question={audience === "owner" ? "Already an owner?" : "Already have an account?"}
         href={withNext(AUTH_ROUTES[audience].login, next)}

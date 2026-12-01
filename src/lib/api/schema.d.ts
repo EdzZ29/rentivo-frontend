@@ -372,6 +372,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/subscription-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Partner plans on offer or announced, in display order — price, commission per completed booking and features. */
+        get: operations["listSubscriptionPlans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -395,6 +412,13 @@ export interface components {
             fullName: string;
             /** @description CUSTOMER is always granted; include PROVIDER to list rentals as an owner. */
             roles?: ("CUSTOMER" | "PROVIDER")[];
+            /**
+             * @description Owners only (roles include PROVIDER): the partner plan to sign up for; it must be AVAILABLE (422 PLAN_NOT_AVAILABLE otherwise). Defaults to the recommended open plan. Sent without PROVIDER → 422 OWNERS_ONLY.
+             * @example professional
+             */
+            planCode?: string;
+            /** @description Owners only, and required for them (422 REQUIRED unless true): the owner accepts that Rentivo charges a commission on each completed booking and that the plan is governed by a partner agreement (contract) that sets the rate. Sent without PROVIDER → 422 OWNERS_ONLY. */
+            acceptPartnerTerms?: boolean;
         };
         CreateAffiliateApplicationRequest: {
             promotionalChannels: components["schemas"]["PromotionalChannel"][];
@@ -453,6 +477,46 @@ export interface components {
              * @default PHP
              */
             currency: string;
+        };
+        /** @enum {string} */
+        BillingPeriod: "MONTH";
+        /**
+         * @description AVAILABLE = partners can join it now; COMING_SOON = announced, not open yet.
+         * @enum {string}
+         */
+        PlanAvailability: "AVAILABLE" | "COMING_SOON";
+        PlanFeature: {
+            /**
+             * @description Stable feature key (for feature-based access control).
+             * @example booking_requests
+             */
+            key: string;
+            /** @example Receive booking requests */
+            label: string;
+        };
+        /** @description How the plan's commission works. Rentivo charges a commission on each completed booking; the rate is never published here: it is set out in each partner's signed agreement. */
+        PlanCommission: {
+            /** @description True when the plan has no default rate and the rate is negotiated with each partner. */
+            negotiated: boolean;
+        };
+        /** @description A partner (owner/business) plan of the hybrid commission + subscription model. Pricing, commission and features are configured data, not hard-coded. */
+        SubscriptionPlan: {
+            /** @example starter */
+            code: string;
+            /** @example Starter Partner */
+            name: string;
+            /** @example Best for launch */
+            tagline: string;
+            /** @description Price per billing period; amount "0.00" = free; null = set in the partner agreement. */
+            price: components["schemas"]["Money"] | null;
+            billingPeriod: components["schemas"]["BillingPeriod"];
+            commission: components["schemas"]["PlanCommission"];
+            /** @description Code of the plan whose features this one also includes ("Everything in Starter"). */
+            includesPlanCode: string | null;
+            /** @description This plan's own features (not those of the included plan). */
+            features: components["schemas"]["PlanFeature"][];
+            status: components["schemas"]["PlanAvailability"];
+            recommended: boolean;
         };
         PageMeta: {
             page: number;
@@ -1369,6 +1433,28 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listSubscriptionPlans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Plans (not paginated; small, cached 60 s). Retired plans are left out. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SubscriptionPlan"][];
+                    };
                 };
             };
         };

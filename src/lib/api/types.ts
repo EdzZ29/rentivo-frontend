@@ -16,6 +16,7 @@ export type ListingCard = Schemas["ListingCard"];
 export type ListingBadge = ListingCard["badges"][number];
 export type ProviderProfile = Schemas["ProviderProfile"];
 export type ProblemDetails = Schemas["ProblemDetails"];
+export type SubscriptionPlan = Schemas["SubscriptionPlan"];
 export type Role = Schemas["Role"];
 export type AuthUser = Schemas["AuthUser"];
 export type AuthSession = Schemas["AuthSession"];

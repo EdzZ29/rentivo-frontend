@@ -158,6 +158,11 @@ export const FAQ: FaqItem[] = [
       "Create an account, choose whether you rent as an individual or a business, and list your first item with photos, prices and rules. Verification helps your listings stand out.",
   },
   {
+    question: "How much does it cost to list my rentals?",
+    answer:
+      "You can start listing for free on the Starter plan, or choose a monthly plan with more business tools. Rentivo earns a commission only when a booking is completed, so you never pay commission on listings that don't rent. Your commission rate, and any monthly fee, are set out in your partner agreement (contract). Compare plans on the Partner with Rentivo page.",
+  },
+  {
     question: "Do I need an account to browse?",
     answer: "No. Anyone can search and view rentals. You only need an account to book, list items or join the affiliate program.",
   },
