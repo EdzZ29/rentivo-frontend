@@ -71,6 +71,15 @@ const all = (value: string | string[] | undefined): string[] =>
 
 const isTrue = (value: string | undefined) => value === "true" || value === "1" || value === "on";
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+/** `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM`; a separate time field fills in a missing time. */
+const dateTime = (value: string | undefined, time: string | undefined): string | undefined => {
+  if (!value) return undefined;
+  const [date, own] = value.split("T");
+  if (!DATE.test(date)) return undefined;
+  const clock = own ?? time;
+  return clock && TIME.test(clock) ? `${date}T${clock}` : date;
+};
 const round3 = (value: number) => Math.round(value * 1000) / 1000;
 const wholeNumber = (value: string | undefined): number | null | undefined => {
   if (value === undefined) return undefined;
@@ -232,10 +241,11 @@ export function parseSearch(raw: RawParams, categories: Category[]): ParsedSearc
     else ignored.push("Page");
   }
 
-  const start = first(raw.start);
-  const end = first(raw.end);
-  if (start && DATE.test(start)) search.start = start;
-  if (end && DATE.test(end) && (!search.start || end > search.start)) search.end = end;
+  // Dates, optionally with a time: `start=2026-12-03T10:00`, or `start` + `startTime` from the form.
+  const start = dateTime(first(raw.start), first(raw.startTime));
+  const end = dateTime(first(raw.end), first(raw.endTime));
+  if (start) search.start = start;
+  if (end && (!search.start || end > search.start)) search.end = end;
 
   const view = first(raw.view);
   if (view === "list") search.view = "list";

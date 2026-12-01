@@ -87,13 +87,17 @@ interface FiltersPanelProps {
   categories: Category[];
   facets?: Facets;
   activeCount: number;
+  /** Attribute keys already shown in the booking bar (kept out of the panel to avoid duplicates). */
+  exclude?: string[];
 }
 
 /** Every filter as plain form controls of the browse form (FR-009). */
-export function FiltersPanel({ search, categories, facets, activeCount }: FiltersPanelProps) {
+export function FiltersPanel({ search, categories, facets, activeCount, exclude = [] }: FiltersPanelProps) {
   const counts = new Map(facets?.categories.map((item) => [item.slug, item.count]));
   const category = categories.find((item) => item.slug === search.category);
-  const attributes = filterableAttributes(categories, search.category, search.subcategory);
+  const attributes = filterableAttributes(categories, search.category, search.subcategory).filter(
+    (attribute) => !exclude.includes(attribute.key),
+  );
 
   return (
     <div>

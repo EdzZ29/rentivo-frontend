@@ -1,8 +1,12 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { SlidersHorizontal } from "lucide-react";
+import heroPhoto from "../../../../public/hero/el-nido.webp";
+import { BookingBar } from "@/features/browse/booking-bar";
+import { bookingModeFor, formatDay, formatTime, splitDateTime } from "@/features/browse/booking-modes";
+import { ClipboardList, SlidersHorizontal } from "lucide-react";
 import { CategoryIcon } from "@/components/brand/category-icon";
 import { ListingCardSkeleton } from "@/components/marketplace/listing-card";
 import { ChipScroller } from "@/components/shared/chip-scroller";
@@ -39,7 +43,14 @@ import { getCategories, searchListings, type SearchResult } from "@/services/cat
 
 const CONTAINER = "mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8";
 /** Parameters the page understands; anything else (e.g. utm_*) is kept but ignored. */
-const KNOWN = /^(q|category|subcategory|city|lat|lng|radiusKm|unit|minPrice|maxPrice|minRating|verifiedOnly|availableNow|sort|page|start|end|view|ignored|attr(Min|Max)?\[.+\])$/;
+const KNOWN = /^(q|category|subcategory|city|lat|lng|radiusKm|unit|minPrice|maxPrice|minRating|verifiedOnly|availableNow|sort|page|start|startTime|end|endTime|view|ignored|attr(Min|Max)?\[.+\])$/;
+
+/** "Thu, Dec 3, 10:00 AM" for a saved search date; "…" when missing. */
+function describeDate(value?: string): string {
+  if (!value) return "…";
+  const { date, time } = splitDateTime(value);
+  return time ? `${formatDay(date)}, ${formatTime(time)}` : formatDay(date);
+}
 
 async function loadCategories(): Promise<Category[] | null> {
   try {
@@ -73,7 +84,7 @@ function MobileCategoryChips({ search, categories, facets }: { search: BrowseSea
         href={toHref(withChanges(search, { category: undefined, subcategory: undefined, attr: {} }))}
         scroll={false}
         aria-current={!search.category ? "true" : undefined}
-        className={cn(chip, !search.category ? "border-navy bg-navy text-white" : "border-line bg-surface text-ink")}
+        className={cn(chip, !search.category ? "border-primary bg-primary text-white" : "border-line bg-surface text-ink")}
       >
         All
       </Link>
@@ -85,7 +96,7 @@ function MobileCategoryChips({ search, categories, facets }: { search: BrowseSea
             href={toHref(withChanges(search, { category: category.slug, subcategory: undefined, attr: {} }))}
             scroll={false}
             aria-current={active ? "true" : undefined}
-            className={cn(chip, active ? "border-navy bg-navy text-white" : "border-line bg-surface text-ink")}
+            className={cn(chip, active ? "border-primary bg-primary text-white" : "border-line bg-surface text-ink")}
           >
             <CategoryIcon iconKey={category.iconKey} className="size-4" />
             {category.name}
@@ -149,34 +160,43 @@ async function BrowseContent({ searchParams }: { searchParams: PageProps<"/renta
   const chips = activeFilters(search, categories);
   const clearHref = toHref(clearedSearch(search));
   const facets = result?.facets;
+  const mode = bookingModeFor(categories, search.category, search.subcategory);
 
   return (
     <BrowseForm key={canonical}>
-      {/* Search bar */}
-      <section className="border-b border-line bg-surface">
-        <div className={cn(CONTAINER, "py-6 sm:py-8")}>
-          <h1 className="text-2xl font-extrabold tracking-tight text-navy sm:text-3xl">{searchTitle(search, categories)}</h1>
-          <div className="mt-4 flex gap-2">
-            <label className="sr-only" htmlFor="browse-q">
-              What do you need?
-            </label>
-            <input
-              id="browse-q"
-              name="q"
-              type="search"
-              defaultValue={search.q ?? ""}
-              maxLength={100}
-              placeholder="Search cars, condos, cameras…"
-              className="h-12 min-w-0 flex-1 rounded-xl border border-line bg-canvas px-4 text-base text-ink outline-none placeholder:text-muted/70 focus-visible:border-primary focus-visible:bg-surface focus-visible:ring-3 focus-visible:ring-primary/20"
-            />
-            <button type="submit" className="h-12 shrink-0 rounded-xl bg-navy px-5 text-sm font-semibold text-white transition-colors hover:bg-primary sm:px-7">
-              Search
-            </button>
+      {/* Booking bar: its fields follow how the chosen category is booked. */}
+      <section aria-labelledby="browse-title" className="relative isolate overflow-hidden bg-navy">
+        <div aria-hidden="true" className="absolute inset-0 -z-10">
+          <Image src={heroPhoto} alt="" fill priority sizes="100vw" placeholder="blur" className="object-cover object-[50%_60%]" />
+          <div className="absolute inset-0 bg-navy/[0.55]" />
+        </div>
+        <div className={cn(CONTAINER, "py-8 sm:py-12")}>
+          <div className="mb-5 flex items-end justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-white/85">{searchTitle(search, categories)}</p>
+              <h1 id="browse-title" className="mt-1 text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
+                {mode.heading}
+              </h1>
+            </div>
+            <Link
+              href="/bookings"
+              className="inline-flex h-11 shrink-0 items-center gap-2 rounded-lg bg-surface px-3.5 text-sm font-semibold text-ink shadow-[var(--shadow-pop)] transition-colors hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:h-12 sm:px-5 sm:text-base"
+            >
+              <ClipboardList aria-hidden="true" className="size-5" />
+              My bookings
+            </Link>
           </div>
-          {search.start && <input type="hidden" name="start" value={search.start} />}
-          {search.end && <input type="hidden" name="end" value={search.end} />}
+          <BookingBar
+            mode={mode}
+            q={search.q}
+            city={search.city}
+            start={search.start}
+            end={search.end}
+            extraValues={search.attr}
+            clearKeywordHref={toHref(withChanges(search, { q: undefined }))}
+          />
           {search.view && <input type="hidden" name="view" value={search.view} />}
-          <div className="mt-3 lg:hidden">
+          <div className="mt-4 lg:hidden">
             <MobileCategoryChips search={search} categories={categories} facets={facets} />
           </div>
         </div>
@@ -194,7 +214,13 @@ async function BrowseContent({ searchParams }: { searchParams: PageProps<"/renta
             Filters{chips.length > 0 && ` (${chips.length})`}
           </label>
           <div className="fixed inset-0 z-50 hidden overflow-y-auto bg-surface p-5 peer-checked:block lg:static lg:z-auto lg:block lg:overflow-visible lg:rounded-[var(--radius-card)] lg:border lg:border-line lg:p-6 lg:shadow-[var(--shadow-card)]">
-            <FiltersPanel search={search} categories={categories} facets={facets} activeCount={chips.length} />
+            <FiltersPanel
+              search={search}
+              categories={categories}
+              facets={facets}
+              activeCount={chips.length}
+              exclude={mode.extras.map((extra) => extra.key)}
+            />
           </div>
         </aside>
 
@@ -211,8 +237,8 @@ async function BrowseContent({ searchParams }: { searchParams: PageProps<"/renta
             {notice.length > 0 && <Notice>Some filters in the link were adjusted or ignored: {notice.join(", ")}.</Notice>}
             {(search.start || search.end) && (
               <Notice>
-                Dates {search.start ?? "…"} to {search.end ?? "…"} are saved with your search. Availability by date is
-                coming soon, so results aren&apos;t filtered by date yet.
+                {mode.startLabel} {describeDate(search.start)} to {mode.endLabel.toLowerCase()} {describeDate(search.end)} is
+                saved with your search. Availability by date is coming soon, so results aren&apos;t filtered by date yet.
               </Notice>
             )}
             <FilterChips chips={chips} clearHref={clearHref} />
@@ -244,10 +270,11 @@ function BrowseSkeleton() {
       <span role="status" className="sr-only">
         Loading rentals…
       </span>
-      <div className="border-b border-line bg-surface">
-        <div className={cn(CONTAINER, "py-6 sm:py-8")}>
-          <Skeleton className="h-9 w-64" />
-          <Skeleton className="mt-4 h-12 w-full rounded-xl" />
+      <div className="bg-navy">
+        <div className={cn(CONTAINER, "py-8 sm:py-12")}>
+          <Skeleton className="h-4 w-40 bg-white/15" />
+          <Skeleton className="mt-2 mb-5 h-10 w-72 bg-white/15 sm:h-12" />
+          <Skeleton className="h-32 w-full rounded-xl bg-white/15 lg:h-[5.5rem]" />
         </div>
       </div>
       <div className={cn(CONTAINER, "grid gap-8 py-8 lg:grid-cols-[19rem_minmax(0,1fr)]")} aria-hidden="true">

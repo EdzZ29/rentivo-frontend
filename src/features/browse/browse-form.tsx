@@ -51,6 +51,13 @@ export function formToHref(form: HTMLFormElement, changed?: string): string {
     params.delete("radiusKm");
     if (params.get("sort") === "distance") params.delete("sort");
   }
+  // Booking times join their dates: start=2026-12-03 + startTime=10:00 → start=2026-12-03T10:00.
+  for (const field of ["start", "end"]) {
+    const time = params.get(`${field}Time`);
+    params.delete(`${field}Time`);
+    const date = params.get(field);
+    if (date && time && !date.includes("T")) params.set(field, `${date}T${time}`);
+  }
   if (!params.has("q") && params.get("sort") === "relevance") params.delete("sort");
   // The default order is implied: relevance with a keyword, distance with a location, else newest.
   const defaultSort = params.has("q") ? "relevance" : params.has("lat") ? "distance" : "-publishedAt";
@@ -83,6 +90,8 @@ export function BrowseForm({ children, className }: { children: ReactNode; class
       const target = event.target as HTMLInputElement | HTMLSelectElement;
       // Unnamed controls (the mobile "Filters" toggle) are not part of the search.
       if (!target.name) return;
+      // Booking bar fields wait for its Search button.
+      if (target.dataset.commit === "submit") return;
       navigateRef.current(formToHref(form, target.name));
     };
     form.addEventListener("change", onChange);
